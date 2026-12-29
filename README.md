@@ -7,7 +7,7 @@
 | 模块 | 说明 | 端口 |
 |---|---|---|
 | `his-common` | 公共 Bean、Mapper 接口与 XML、`PageUtil` 等工具 | - |
-| `his_drugstore` | 登录、药库查询、门诊发药/退药、药房交易记录 | 8091 |
+| `his-drugstore` | 登录、药库查询、门诊发药/退药、药房交易记录 | 8091 |
 | `his-outpatient` | 挂号收费、门诊医生、检查/检验/处置 | 8092 |
 
 ## 环境要求
@@ -20,7 +20,7 @@
 
 数据库默认库名为 `his01`，连接配置位于：
 
-- `his_drugstore/src/main/resources/application.properties`
+- `his-drugstore/src/main/resources/application.properties`
 - `his-outpatient/src/main/resources/application.properties`
 
 默认连接：`127.0.0.1:3306/his01`，账号 `root`，本地演示密码 `123456`。如本机环境不同请修改配置。
@@ -32,7 +32,7 @@
 mvn -DskipTests package
 
 # 药房服务 8091
-java -jar his_drugstore\target\his-drugstore-0.0.1-SNAPSHOT.jar
+java -jar his-drugstore\target\his-drugstore-0.0.1-SNAPSHOT.jar
 
 # 门诊服务 8092（另开终端）
 java -jar his-outpatient\target\his-outpatient-0.0.1-SNAPSHOT.jar

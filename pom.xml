@@ -11,7 +11,7 @@
 
     <modules>
         <module>his-common</module>
-        <module>his_drugstore</module>
+        <module>his-drugstore</module>
         <module>his-outpatient</module>
     </modules>
 
