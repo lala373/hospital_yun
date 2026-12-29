@@ -324,4 +324,7 @@
             AND real_name = #{real_name}
         </if>
     </select>
+    <select id="getVisitStateById" resultType="java.lang.Integer">
+        select visit_state from register where id = #{id}
+    </select>
 </mapper>

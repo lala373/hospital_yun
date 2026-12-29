@@ -45,6 +45,7 @@ public interface RegisterMapper {
 
     //根据id更改患者挂号状态
     int updateStateById(Integer id, Integer visit_state);
+    Integer getVisitStateById(Integer id);
     //得到最大病例号
     String getMaxCaseNumber();
 
