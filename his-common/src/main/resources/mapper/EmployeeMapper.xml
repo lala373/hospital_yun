@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neuedu.mapper.EmployeeMapper">
+    <select id="getEmployeeAndDeptByNamePass" resultType="java.util.Map">
+        SELECT e.id id, e.realname realname,
+               d.id deptment_id, d.dept_name dept_name, d.dept_type dept_type
+        FROM employee e, department d
+        WHERE e.deptment_id = d.id
+          AND e.realname = #{realname,jdbcType=VARCHAR}
+          AND e.password = #{password,jdbcType=VARCHAR}
+    </select>
+
+    <select id="getRegistDoctorList" resultType="java.util.Map">
+        SELECT e.id, e.realname, e.deptment_id, e.regist_level_id, e.scheduling_id,
+               s.rule_name, s.week_rule, d.dept_name
+        FROM employee e
+        JOIN scheduling s ON e.scheduling_id = s.id
+        LEFT JOIN department d ON e.deptment_id = d.id
+        WHERE e.deptment_id = #{deptment_id,jdbcType=VARCHAR}
+          AND e.regist_level_id = #{regist_level_id,jdbcType=VARCHAR}
+          AND (e.delmark = 1 OR e.delmark IS NULL)
+          AND (s.delmark = 1 OR s.delmark IS NULL)
+        ORDER BY e.id
+    </select>
+
+    <select id="getEmployeeByDeptid" resultType="java.util.Map">
+        SELECT id, realname, deptment_id, regist_level_id
+        FROM employee
+        WHERE deptment_id = #{deptment_id,jdbcType=VARCHAR}
+          AND (delmark = 1 OR delmark IS NULL)
+        ORDER BY id
+    </select>
+</mapper>

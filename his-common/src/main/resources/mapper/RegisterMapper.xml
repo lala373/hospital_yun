@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neuedu.mapper.RegisterMapper">
+
+    <sql id="patientByStateWhere">
+        WHERE date(visit_date) = date(now())
+        <if test="employee_id != null and employee_id != ''">
+            AND employee_id = #{employee_id}
+        </if>
+        <if test="case_number != null and case_number != ''">
+            AND case_number = #{case_number,jdbcType=VARCHAR}
+        </if>
+        <if test="real_name != null and real_name != ''">
+            AND real_name LIKE concat('%', #{real_name,jdbcType=VARCHAR}, '%')
+        </if>
+        <if test="visit_state != null and visit_state != ''">
+            AND visit_state = #{visit_state,jdbcType=VARCHAR}
+        </if>
+    </sql>
+
+    <select id="getPatientByState" resultType="java.util.Map">
+        SELECT r.*, d.dept_name dept_name, e.realname employee_name
+        FROM register r
+        LEFT JOIN department d ON r.deptment_id = d.id
+        LEFT JOIN employee e ON r.employee_id = e.id
+        <include refid="patientByStateWhere"/>
+        ORDER BY r.visit_date DESC, r.id DESC
+        LIMIT ${(nowPageNumber-1) * pageSize}, #{pageSize}
+    </select>
+
+    <select id="getPatientByStateCount" resultType="java.lang.Integer">
+        SELECT count(*)
+        FROM register
+        <include refid="patientByStateWhere"/>
+    </select>
+
+    <select id="getAllPatient" resultType="java.util.Map">
+        SELECT r.*, d.dept_name dept_name, e.realname employee_name
+        FROM register r
+        LEFT JOIN department d ON r.deptment_id = d.id
+        LEFT JOIN employee e ON r.employee_id = e.id
+        WHERE r.visit_state IN (1, 2, 3)
+        <if test="case_number != null and case_number != ''">
+            AND r.case_number = #{case_number,jdbcType=VARCHAR}
+        </if>
+        <if test="real_name != null and real_name != ''">
+            AND r.real_name LIKE concat('%', #{real_name,jdbcType=VARCHAR}, '%')
+        </if>
+        ORDER BY r.visit_date DESC, r.id DESC
+        LIMIT ${(nowPageNumber-1) * pageSize}, #{pageSize}
+    </select>
+
+    <select id="getAllPatientCount" resultType="java.lang.Integer">
+        SELECT count(*)
+        FROM register
+        WHERE visit_state IN (1, 2, 3)
+        <if test="case_number != null and case_number != ''">
+            AND case_number = #{case_number,jdbcType=VARCHAR}
+        </if>
+        <if test="real_name != null and real_name != ''">
+            AND real_name LIKE concat('%', #{real_name,jdbcType=VARCHAR}, '%')
+        </if>
+    </select>
+
+    <select id="getPatientQuery" resultType="java.util.Map">
+        SELECT r.*, d.dept_name dept_name, e.realname employee_name
+        FROM register r
+        LEFT JOIN department d ON r.deptment_id = d.id
+        LEFT JOIN employee e ON r.employee_id = e.id
+        WHERE r.visit_state IN (1, 2, 3)
+        <if test="employee_id != null and employee_id != ''">
+            AND r.employee_id = #{employee_id}
+        </if>
+        <if test="case_number != null and case_number != ''">
+            AND r.case_number = #{case_number,jdbcType=VARCHAR}
+        </if>
+        <if test="real_name != null and real_name != ''">
+            AND r.real_name LIKE concat('%', #{real_name,jdbcType=VARCHAR}, '%')
+        </if>
+        ORDER BY r.visit_date DESC, r.id DESC
+        LIMIT ${(nowPageNumber-1) * pageSize}, #{pageSize}
+    </select>
+
+    <select id="getPatientQueryCount" resultType="java.lang.Integer">
+        SELECT count(*)
+        FROM register
+        WHERE visit_state IN (1, 2, 3)
+        <if test="employee_id != null and employee_id != ''">
+            AND employee_id = #{employee_id}
+        </if>
+        <if test="case_number != null and case_number != ''">
+            AND case_number = #{case_number,jdbcType=VARCHAR}
+        </if>
+        <if test="real_name != null and real_name != ''">
+            AND real_name LIKE concat('%', #{real_name,jdbcType=VARCHAR}, '%')
+        </if>
+    </select>
+
+    <insert id="addRegister" parameterType="java.util.Map">
+        INSERT INTO register (
+            case_number, real_name, gender, card_number, birthday, age, age_type,
+            home_address, visit_date, noon, deptment_id, employee_id,
+            regist_level_id, settle_category_id, is_book, regist_method,
+            visit_state, regist_money
+        ) VALUES (
+            #{case_number,jdbcType=VARCHAR}, #{real_name,jdbcType=VARCHAR},
+            #{gender,jdbcType=VARCHAR}, #{card_number,jdbcType=VARCHAR},
+            #{birthday,jdbcType=VARCHAR}, #{age,jdbcType=INTEGER},
+            #{age_type,jdbcType=VARCHAR}, #{home_address,jdbcType=VARCHAR},
+            #{visit_date,jdbcType=TIMESTAMP}, #{noon,jdbcType=VARCHAR},
+            #{deptment_id,jdbcType=INTEGER}, #{employee_id,jdbcType=INTEGER},
+            #{regist_level_id,jdbcType=INTEGER}, #{settle_category_id,jdbcType=INTEGER},
+            #{is_book,jdbcType=VARCHAR}, #{regist_method,jdbcType=VARCHAR},
+            #{visit_state,jdbcType=INTEGER}, #{regist_money,jdbcType=DECIMAL}
+        )
+    </insert>
+
+    <select id="getAlreadyRegisterCount" resultType="java.lang.String">
+        SELECT count(*)
+        FROM register
+        WHERE date(visit_date) = date(#{visitDate,jdbcType=VARCHAR})
+          AND noon = #{noon,jdbcType=VARCHAR}
+          AND employee_id = #{employeeId,jdbcType=VARCHAR}
+          AND visit_state IN (1, 2, 3)
+    </select>
+
+    <select id="getRegisterByProperty" resultType="java.util.Map" parameterType="java.util.Map">
+        SELECT r.*, d.dept_name dept_name, e.realname employee_name,
+               l.regist_name regist_name, s.settle_name settle_name
+        FROM register r
+        LEFT JOIN department d ON r.deptment_id = d.id
+        LEFT JOIN employee e ON r.employee_id = e.id
+        LEFT JOIN regist_level l ON r.regist_level_id = l.id
+        LEFT JOIN settle_category s ON r.settle_category_id = s.id
+        WHERE 1 = 1
+        <if test="case_number != null and case_number != ''">
+            AND r.case_number = #{case_number,jdbcType=VARCHAR}
+        </if>
+        <if test="real_name != null and real_name != ''">
+            AND r.real_name LIKE concat('%', #{real_name,jdbcType=VARCHAR}, '%')
+        </if>
+        ORDER BY r.visit_date DESC, r.id DESC
+    </select>
+
+    <select id="getRegisterById" resultType="java.util.Map">
+        SELECT r.*, d.dept_name dept_name, e.realname employee_name
+        FROM register r
+        LEFT JOIN department d ON r.deptment_id = d.id
+        LEFT JOIN employee e ON r.employee_id = e.id
+        WHERE r.id = #{id,jdbcType=INTEGER}
+    </select>
+
+    <update id="updateStateById">
+        UPDATE register
+        SET visit_state = #{visit_state,jdbcType=INTEGER}
+        WHERE id = #{id,jdbcType=INTEGER}
+    </update>
+
+    <select id="getMaxCaseNumber" resultType="java.lang.String">
+        SELECT max(case_number) FROM register
+    </select>
+
+    <select id="getPagePatientByState" resultType="java.util.Map">
+        SELECT r.*, d.dept_name dept_name, e.realname employee_name
+        FROM register r
+        LEFT JOIN department d ON r.deptment_id = d.id
+        LEFT JOIN employee e ON r.employee_id = e.id
+        WHERE r.visit_state = #{visit_state,jdbcType=INTEGER}
+        <if test="(case_number == null or case_number == '') and (real_name == null or real_name == '')">
+            AND date(r.visit_date) = date(now())
+        </if>
+        <if test="case_number != null and case_number != ''">
+            AND r.case_number = #{case_number,jdbcType=VARCHAR}
+        </if>
+        <if test="real_name != null and real_name != ''">
+            AND r.real_name LIKE concat('%', #{real_name,jdbcType=VARCHAR}, '%')
+        </if>
+        ORDER BY r.visit_date DESC, r.id DESC
+        LIMIT ${(nowPageNumber-1) * pageSize}, #{pageSize}
+    </select>
+
+    <select id="getPagePatientByStateCount" resultType="java.lang.Integer">
+        SELECT count(*)
+        FROM register r
+        WHERE r.visit_state = #{visit_state,jdbcType=INTEGER}
+        <if test="(case_number == null or case_number == '') and (real_name == null or real_name == '')">
+            AND date(r.visit_date) = date(now())
+        </if>
+        <if test="case_number != null and case_number != ''">
+            AND r.case_number = #{case_number,jdbcType=VARCHAR}
+        </if>
+        <if test="real_name != null and real_name != ''">
+            AND r.real_name LIKE concat('%', #{real_name,jdbcType=VARCHAR}, '%')
+        </if>
+    </select>
+</mapper>

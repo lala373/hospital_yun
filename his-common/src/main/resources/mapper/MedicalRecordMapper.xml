@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neuedu.mapper.MedicalRecordMapper">
+
+    <insert id="addHomeMedicalRecord" parameterType="java.util.Map"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO medical_record (
+            register_id, readme, present, present_treat, history,
+            allergy, physique, proposal, careful
+        ) VALUES (
+            #{register_id,jdbcType=INTEGER}, #{readme,jdbcType=VARCHAR},
+            #{present,jdbcType=VARCHAR}, #{present_treat,jdbcType=VARCHAR},
+            #{history,jdbcType=VARCHAR}, #{allergy,jdbcType=VARCHAR},
+            #{physique,jdbcType=VARCHAR}, #{proposal,jdbcType=VARCHAR},
+            #{careful,jdbcType=VARCHAR}
+        )
+    </insert>
+
+    <update id="updateHomeMedicalRecord" parameterType="java.util.Map">
+        UPDATE medical_record
+        SET readme = #{readme,jdbcType=VARCHAR},
+            present = #{present,jdbcType=VARCHAR},
+            present_treat = #{present_treat,jdbcType=VARCHAR},
+            history = #{history,jdbcType=VARCHAR},
+            allergy = #{allergy,jdbcType=VARCHAR},
+            physique = #{physique,jdbcType=VARCHAR},
+            proposal = #{proposal,jdbcType=VARCHAR},
+            careful = #{careful,jdbcType=VARCHAR}
+        WHERE register_id = #{register_id,jdbcType=INTEGER}
+    </update>
+
+    <insert id="addMedicalRecordDisease" parameterType="java.util.Map">
+        INSERT INTO medical_record_disease (medical_record_id, disease_id)
+        VALUES (#{medical_record_id,jdbcType=INTEGER}, #{disease_id,jdbcType=INTEGER})
+    </insert>
+
+    <delete id="deleteDiseaseByMedicalRecordId">
+        DELETE FROM medical_record_disease
+        WHERE medical_record_id = #{medical_record_id,jdbcType=INTEGER}
+    </delete>
+
+    <update id="updateByRegisterid" parameterType="java.util.Map">
+        UPDATE medical_record
+        SET diagnosis = #{diagnosis,jdbcType=VARCHAR},
+            cure = #{cure,jdbcType=VARCHAR}
+        WHERE register_id = #{register_id,jdbcType=INTEGER}
+    </update>
+
+    <select id="getMedicalRecordByRegisterId" resultType="java.util.Map">
+        SELECT id, register_id, readme, present, present_treat, history,
+               allergy, physique, proposal, careful, diagnosis, cure
+        FROM medical_record
+        WHERE register_id = #{register_id,jdbcType=INTEGER}
+        ORDER BY id DESC
+        LIMIT 1
+    </select>
+
+    <select id="getDiseasesByMedicalRecordId" resultType="java.util.Map">
+        SELECT d.id, d.disease_code, d.disease_name, d.diseaseICD, d.disease_category
+        FROM medical_record_disease mrd
+        JOIN disease d ON mrd.disease_id = d.id
+        WHERE mrd.medical_record_id = #{medical_record_id,jdbcType=INTEGER}
+        ORDER BY d.id
+    </select>
+
+    <select id="countByRegisterId" resultType="java.lang.Integer">
+        SELECT count(*) FROM medical_record
+        WHERE register_id = #{register_id,jdbcType=INTEGER}
+    </select>
+</mapper>

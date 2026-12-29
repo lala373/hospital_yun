@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neuedu.mapper.DiseaseMapper">
+    <select id="searchDisease" resultType="java.util.Map" parameterType="java.util.Map">
+        SELECT id, disease_code, disease_name, diseaseICD, disease_category
+        FROM disease
+        WHERE 1 = 1
+        <if test="keyword != null and keyword != ''">
+            AND (
+                disease_code LIKE concat('%', #{keyword,jdbcType=VARCHAR}, '%')
+                OR disease_name LIKE concat('%', #{keyword,jdbcType=VARCHAR}, '%')
+                OR diseaseICD LIKE concat('%', #{keyword,jdbcType=VARCHAR}, '%')
+            )
+        </if>
+        <if test="disease_code != null and disease_code != ''">
+            AND disease_code LIKE concat('%', #{disease_code,jdbcType=VARCHAR}, '%')
+        </if>
+        <if test="disease_name != null and disease_name != ''">
+            AND disease_name LIKE concat('%', #{disease_name,jdbcType=VARCHAR}, '%')
+        </if>
+        <if test="diseaseICD != null and diseaseICD != ''">
+            AND diseaseICD LIKE concat('%', #{diseaseICD,jdbcType=VARCHAR}, '%')
+        </if>
+        ORDER BY id
+        LIMIT 20
+    </select>
+
+    <select id="getDiseaseByIds" resultType="java.util.Map">
+        SELECT id, disease_code, disease_name, diseaseICD, disease_category
+        FROM disease
+        WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id,jdbcType=INTEGER}
+        </foreach>
+        ORDER BY id
+    </select>
+</mapper>

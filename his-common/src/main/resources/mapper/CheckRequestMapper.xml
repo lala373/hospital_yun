@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neuedu.mapper.CheckRequestMapper">
+
+    <insert id="addCheckRequest" parameterType="java.util.Map">
+        INSERT INTO check_request (
+            register_id, medical_technology_id, check_info, check_position,
+            check_remark, creation_time, check_state
+        ) VALUES (
+            #{register_id,jdbcType=INTEGER}, #{medical_technology_id,jdbcType=INTEGER},
+            #{check_info,jdbcType=VARCHAR}, #{check_position,jdbcType=VARCHAR},
+            #{check_remark,jdbcType=VARCHAR}, now(), '已开立'
+        )
+    </insert>
+
+    <select id="getCheckRequestAndTechnology" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT r.id id, r.register_id register_id,
+               r.check_info check_info, r.check_position check_position,
+               r.check_remark check_remark,
+               m.id medical_technology_id,
+               m.tech_code item_code, m.tech_name item_name,
+               m.tech_price item_price, m.tech_format item_format,
+               '检查' AS item_type, m.price_type,
+               r.creation_time item_create_time,
+               r.check_time, r.check_result,
+               r.check_employee_id, r.inputcheck_employee_id,
+               r.check_state item_state, r.check_state,
+               e.realname check_employee_name
+        FROM check_request r
+        JOIN medical_technology m ON r.medical_technology_id = m.id
+        LEFT JOIN employee e ON r.check_employee_id = e.id
+        WHERE r.register_id = #{register_id,jdbcType=VARCHAR}
+        <if test="check_state != null and check_state != ''">
+            AND r.check_state = #{check_state,jdbcType=VARCHAR}
+        </if>
+        <if test="state != null and state != ''">
+            AND r.check_state = #{state,jdbcType=VARCHAR}
+        </if>
+        ORDER BY r.id
+    </select>
+
+    <!-- 得到患者检查和医生检查医嘱数据，根据患者的id -->
+    <select id="getCheckPatientTableByRegist" parameterType="java.lang.String" resultType="java.util.Map">
+        SELECT r.id rid, r.register_id register_id,
+               r.check_info check_info, r.check_position check_position,
+               r.creation_time creation_time, r.check_employee_id check_id,
+               r.check_time check_time, r.check_result check_result,
+               r.check_state check_state, r.check_remark check_remark,
+               m.id mid, m.tech_code item_code, m.tech_name item_name,
+               m.tech_price item_price, m.tech_format item_format,
+               e.realname check_employee_name
+        FROM check_request r
+        JOIN medical_technology m ON r.medical_technology_id = m.id
+        LEFT JOIN employee e ON r.check_employee_id = e.id
+        WHERE r.register_id = #{registid,jdbcType=VARCHAR}
+        ORDER BY r.id
+    </select>
+
+    <update id="updateStateById">
+        UPDATE check_request
+        SET check_state = #{state,jdbcType=VARCHAR}
+        WHERE id = #{id,jdbcType=INTEGER}
+    </update>
+
+    <!-- 等待检查患者（当天、已缴费） -->
+    <select id="getWaitCheck" resultType="java.util.Map">
+        SELECT r.*, d.dept_name, e.realname employee_name
+        FROM register r
+        LEFT JOIN department d ON r.deptment_id = d.id
+        LEFT JOIN employee e ON r.employee_id = e.id
+        WHERE date(r.visit_date) = date(now())
+          AND EXISTS (
+              SELECT 1 FROM check_request c
+              WHERE c.register_id = r.id AND c.check_state = '已缴费'
+          )
+        <if test="case_number != null and case_number != ''">
+            AND r.case_number = #{case_number,jdbcType=VARCHAR}
+        </if>
+        <if test="real_name != null and real_name != ''">
+            AND r.real_name LIKE concat('%', #{real_name,jdbcType=VARCHAR}, '%')
+        </if>
+        ORDER BY r.visit_date DESC, r.id DESC
+        LIMIT ${(nowPageNumber-1) * pageSize}, #{pageSize}
+    </select>
+
+    <select id="getWaitCheckCount" resultType="java.lang.Integer">
+        SELECT count(*)
+        FROM register r
+        WHERE date(r.visit_date) = date(now())
+          AND EXISTS (
+              SELECT 1 FROM check_request c
+              WHERE c.register_id = r.id AND c.check_state = '已缴费'
+          )
+        <if test="case_number != null and case_number != ''">
+            AND r.case_number = #{case_number,jdbcType=VARCHAR}
+        </if>
+        <if test="real_name != null and real_name != ''">
+            AND r.real_name LIKE concat('%', #{real_name,jdbcType=VARCHAR}, '%')
+        </if>
+    </select>
+
+    <!-- 待录入结果的检查患者（执行完成） -->
+    <select id="getFinishCheck" resultType="java.util.Map">
+        SELECT r.*, d.dept_name, e.realname employee_name
+        FROM register r
+        LEFT JOIN department d ON r.deptment_id = d.id
+        LEFT JOIN employee e ON r.employee_id = e.id
+        WHERE EXISTS (
+            SELECT 1 FROM check_request c
+            WHERE c.register_id = r.id AND c.check_state = '执行完成'
+        )
+        <if test="case_number != null and case_number != ''">
+            AND r.case_number = #{case_number,jdbcType=VARCHAR}
+        </if>
+        <if test="real_name != null and real_name != ''">
+            AND r.real_name LIKE concat('%', #{real_name,jdbcType=VARCHAR}, '%')
+        </if>
+        ORDER BY r.visit_date DESC, r.id DESC
+        LIMIT ${(nowPageNumber-1) * pageSize}, #{pageSize}
+    </select>
+
+    <select id="getFinishCheckCountNumber" resultType="java.lang.Integer">
+        SELECT count(*)
+        FROM register r
+        WHERE EXISTS (
+            SELECT 1 FROM check_request c
+            WHERE c.register_id = r.id AND c.check_state = '执行完成'
+        )
+        <if test="case_number != null and case_number != ''">
+            AND r.case_number = #{case_number,jdbcType=VARCHAR}
+        </if>
+        <if test="real_name != null and real_name != ''">
+            AND r.real_name LIKE concat('%', #{real_name,jdbcType=VARCHAR}, '%')
+        </if>
+    </select>
+
+    <select id="getFinishCheckByRegistid" parameterType="java.lang.String" resultType="java.util.Map">
+        SELECT r.*, m.tech_code item_code, m.tech_name item_name,
+               m.tech_price item_price, m.price_type item_type
+        FROM check_request r
+        JOIN medical_technology m ON r.medical_technology_id = m.id
+        WHERE r.check_state = '执行完成'
+          AND r.register_id = #{id,jdbcType=VARCHAR}
+        ORDER BY r.id
+    </select>
+
+    <select id="getFinishCheckCount" resultType="java.lang.Integer">
+        SELECT count(distinct register_id)
+        FROM check_request
+        WHERE check_state = '执行完成'
+    </select>
+
+    <update id="updataCheckPatient" parameterType="java.util.Map">
+        UPDATE check_request
+        SET check_employee_id = #{check_employee_id,jdbcType=INTEGER},
+            check_time = now(),
+            check_state = '执行完成'
+        WHERE id = #{id,jdbcType=INTEGER}
+    </update>
+
+    <update id="updateCheckInput" parameterType="java.util.Map">
+        UPDATE check_request
+        SET inputcheck_employee_id = #{employee_id,jdbcType=INTEGER},
+            check_state = '已出结果',
+            check_result = #{check_result,jdbcType=VARCHAR}
+        WHERE id = #{id,jdbcType=INTEGER}
+    </update>
+
+    <select id="getCheckResultsByRegisterId" resultType="java.util.Map">
+        SELECT r.id, r.register_id, r.check_info, r.check_position,
+               r.creation_time, r.check_time, r.check_result, r.check_state,
+               r.check_remark, r.check_employee_id, r.inputcheck_employee_id,
+               m.tech_code item_code, m.tech_name item_name,
+               m.tech_format item_format, m.tech_price item_price,
+               '检查' AS item_type,
+               e.realname check_employee_name
+        FROM check_request r
+        JOIN medical_technology m ON r.medical_technology_id = m.id
+        LEFT JOIN employee e ON r.check_employee_id = e.id
+        WHERE r.register_id = #{register_id,jdbcType=INTEGER}
+          AND r.check_state IN ('执行完成', '已出结果')
+        ORDER BY r.id
+    </select>
+
+    <sql id="checkManageWhere">
+        WHERE 1 = 1
+        <if test="case_number != null and case_number != ''">
+            AND reg.case_number = #{case_number,jdbcType=VARCHAR}
+        </if>
+        <if test="real_name != null and real_name != ''">
+            AND reg.real_name LIKE concat('%', #{real_name,jdbcType=VARCHAR}, '%')
+        </if>
+        <if test="check_state != null and check_state != ''">
+            AND r.check_state = #{check_state,jdbcType=VARCHAR}
+        </if>
+    </sql>
+
+    <select id="getCheckManageList" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT r.id, r.register_id, reg.case_number, reg.real_name, reg.gender, reg.age,
+               m.tech_code item_code, m.tech_name item_name,
+               m.tech_format item_format, m.tech_price item_price,
+               r.check_info, r.check_position, r.check_remark,
+               r.creation_time, r.check_time, r.check_result, r.check_state,
+               e.realname check_employee_name
+        FROM check_request r
+        JOIN register reg ON r.register_id = reg.id
+        JOIN medical_technology m ON r.medical_technology_id = m.id
+        LEFT JOIN employee e ON r.check_employee_id = e.id
+        <include refid="checkManageWhere"/>
+        ORDER BY r.creation_time DESC, r.id DESC
+        LIMIT ${(nowPageNumber-1) * pageSize}, #{pageSize}
+    </select>
+
+    <select id="getCheckManageCount" parameterType="java.util.Map" resultType="java.lang.Integer">
+        SELECT count(*)
+        FROM check_request r
+        JOIN register reg ON r.register_id = reg.id
+        JOIN medical_technology m ON r.medical_technology_id = m.id
+        <include refid="checkManageWhere"/>
+    </select>
+</mapper>

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neuedu.mapper.DrugInfoMapper">
+    <select id="searchPageDrug" resultType="java.util.Map" parameterType="java.util.Map">
+        SELECT * FROM drug_info WHERE 1=1
+        <if test="drug_name!=null and drug_name!='' ">
+            AND drug_name LIKE concat('%', #{drug_name,jdbcType=VARCHAR}, '%')
+        </if>
+        <if test="drug_code!=null and drug_code!='' ">
+            AND drug_code LIKE concat('%', #{drug_code,jdbcType=VARCHAR}, '%')
+        </if>
+        <if test="mnemonic_code!=null and mnemonic_code!='' ">
+            AND mnemonic_code LIKE concat('%', #{mnemonic_code,jdbcType=VARCHAR}, '%')
+        </if>
+        <if test="keyword!=null and keyword!='' ">
+            AND (
+                drug_name LIKE concat('%', #{keyword,jdbcType=VARCHAR}, '%')
+                OR drug_code LIKE concat('%', #{keyword,jdbcType=VARCHAR}, '%')
+                OR mnemonic_code LIKE concat('%', #{keyword,jdbcType=VARCHAR}, '%')
+            )
+        </if>
+        ORDER BY id
+        LIMIT ${(nowPageNumber-1) * pageSize}, #{pageSize}
+    </select>
+
+    <select id="searchPageDrugCount" resultType="java.lang.Integer" parameterType="java.util.Map">
+        SELECT count(*) FROM drug_info WHERE 1=1
+        <if test="drug_name!=null and drug_name!='' ">
+            AND drug_name LIKE concat('%', #{drug_name,jdbcType=VARCHAR}, '%')
+        </if>
+        <if test="drug_code!=null and drug_code!='' ">
+            AND drug_code LIKE concat('%', #{drug_code,jdbcType=VARCHAR}, '%')
+        </if>
+        <if test="mnemonic_code!=null and mnemonic_code!='' ">
+            AND mnemonic_code LIKE concat('%', #{mnemonic_code,jdbcType=VARCHAR}, '%')
+        </if>
+        <if test="keyword!=null and keyword!='' ">
+            AND (
+                drug_name LIKE concat('%', #{keyword,jdbcType=VARCHAR}, '%')
+                OR drug_code LIKE concat('%', #{keyword,jdbcType=VARCHAR}, '%')
+                OR mnemonic_code LIKE concat('%', #{keyword,jdbcType=VARCHAR}, '%')
+            )
+        </if>
+    </select>
+</mapper>

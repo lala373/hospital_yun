@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neuedu.mapper.PrescriptionMapper">
+
+    <select id="getPrescriptionAndPatientByProperty" resultType="java.util.Map">
+        SELECT r.*
+        FROM register r,
+             (SELECT register_id, drug_state
+              FROM prescription
+              GROUP BY register_id, drug_state
+              HAVING drug_state = #{drug_state}) c
+        WHERE r.id = c.register_id
+          AND date(r.visit_date) = date(now())
+        <if test="case_number != null and case_number != ''">
+            AND r.case_number = #{case_number,jdbcType=VARCHAR}
+        </if>
+        <if test="real_name != null and real_name != ''">
+            AND r.real_name LIKE concat('%', #{real_name,jdbcType=VARCHAR}, '%')
+        </if>
+        ORDER BY r.visit_date DESC, r.id DESC
+        LIMIT ${(nowPageNumber-1) * pageSize}, #{pageSize}
+    </select>
+
+    <select id="getPrescriptionAndPatientCountByProperty" resultType="java.lang.Integer">
+        SELECT count(*)
+        FROM register r,
+             (SELECT register_id, drug_state
+              FROM prescription
+              GROUP BY register_id, drug_state
+              HAVING drug_state = #{drug_state}) c
+        WHERE r.id = c.register_id
+          AND date(r.visit_date) = date(now())
+        <if test="case_number != null and case_number != ''">
+            AND r.case_number = #{case_number,jdbcType=VARCHAR}
+        </if>
+        <if test="real_name != null and real_name != ''">
+            AND r.real_name LIKE concat('%', #{real_name,jdbcType=VARCHAR}, '%')
+        </if>
+    </select>
+
+    <select id="getPrescriptionRequestAndDrug" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT p.id id, p.register_id register_id, p.drug_id drug_id,
+               d.drug_code item_code,
+               d.drug_name item_name,
+               d.drug_price item_price,
+               p.drug_number item_number,
+               '药品' AS item_type,
+               d.drug_format item_format,
+               p.creation_time item_create_time,
+               d.drug_unit drug_unit,
+               d.manufacturer manufacturer,
+               p.drug_usage drug_usage,
+               p.drug_state item_state
+        FROM prescription p, drug_info d
+        WHERE p.drug_id = d.id
+        <if test="drug_state != null and drug_state != ''">
+            AND p.drug_state = #{drug_state,jdbcType=VARCHAR}
+        </if>
+        AND p.register_id = #{register_id,jdbcType=INTEGER}
+        ORDER BY p.id
+    </select>
+
+    <update id="updateStateById">
+        UPDATE prescription
+        SET drug_state = #{drug_state,jdbcType=VARCHAR}
+        WHERE id = #{id,jdbcType=INTEGER}
+    </update>
+
+    <select id="getPrescriptionById" resultType="java.util.Map">
+        SELECT p.*, d.drug_name, d.drug_price
+        FROM prescription p
+        LEFT JOIN drug_info d ON p.drug_id = d.id
+        WHERE p.id = #{id,jdbcType=INTEGER}
+    </select>
+
+    <insert id="insertPrescription" parameterType="java.util.Map">
+        INSERT INTO prescription (
+            register_id, drug_id, drug_usage, drug_number, creation_time, drug_state
+        ) VALUES (
+            #{register_id,jdbcType=INTEGER}, #{drug_id,jdbcType=INTEGER},
+            #{drug_usage,jdbcType=VARCHAR}, #{drug_number,jdbcType=INTEGER},
+            now(), '已开立'
+        )
+    </insert>
+
+    <sql id="historyWhere">
+        WHERE 1 = 1
+        <if test="case_number != null and case_number != ''">
+            AND r.case_number = #{case_number,jdbcType=VARCHAR}
+        </if>
+        <if test="real_name != null and real_name != ''">
+            AND r.real_name LIKE concat('%', #{real_name,jdbcType=VARCHAR}, '%')
+        </if>
+        <if test="drug_state != null and drug_state != ''">
+            AND p.drug_state = #{drug_state,jdbcType=VARCHAR}
+        </if>
+        <if test="start_date != null and start_date != ''">
+            AND p.creation_time &gt;= concat(#{start_date,jdbcType=VARCHAR}, ' 00:00:00')
+        </if>
+        <if test="end_date != null and end_date != ''">
+            AND p.creation_time &lt;= concat(#{end_date,jdbcType=VARCHAR}, ' 23:59:59')
+        </if>
+    </sql>
+
+    <select id="searchTransactionHistory" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT p.id, r.case_number, r.real_name, r.visit_date,
+               d.drug_code, d.drug_name, d.drug_format, d.drug_unit, d.drug_price,
+               p.drug_number, p.drug_usage, p.creation_time, p.drug_state,
+               round(d.drug_price * p.drug_number, 2) AS total_amount
+        FROM prescription p
+        JOIN register r ON p.register_id = r.id
+        JOIN drug_info d ON p.drug_id = d.id
+        <include refid="historyWhere"/>
+        ORDER BY p.creation_time DESC, p.id DESC
+        LIMIT ${(nowPageNumber-1) * pageSize}, #{pageSize}
+    </select>
+
+    <select id="searchTransactionHistoryCount" parameterType="java.util.Map" resultType="java.lang.Integer">
+        SELECT count(*)
+        FROM prescription p
+        JOIN register r ON p.register_id = r.id
+        JOIN drug_info d ON p.drug_id = d.id
+        <include refid="historyWhere"/>
+    </select>
+</mapper>

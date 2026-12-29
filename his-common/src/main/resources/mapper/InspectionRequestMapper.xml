@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neuedu.mapper.InspectionRequestMapper">
+
+    <insert id="addInspectionRequest" parameterType="java.util.Map">
+        INSERT INTO inspection_request (
+            register_id, medical_technology_id, inspection_info, inspection_position,
+            inspection_remark, creation_time, inspection_state
+        ) VALUES (
+            #{register_id,jdbcType=INTEGER}, #{medical_technology_id,jdbcType=INTEGER},
+            #{inspection_info,jdbcType=VARCHAR}, #{inspection_position,jdbcType=VARCHAR},
+            #{inspection_remark,jdbcType=VARCHAR}, now(), '已开立'
+        )
+    </insert>
+
+    <select id="getInspectionRequestAndTechnology" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT r.id id, r.register_id register_id,
+               r.inspection_info inspection_info, r.inspection_position inspection_position,
+               r.inspection_remark inspection_remark,
+               m.id medical_technology_id,
+               m.tech_code item_code, m.tech_name item_name,
+               m.tech_price item_price, m.tech_format item_format,
+               '检验' AS item_type, m.price_type,
+               r.creation_time item_create_time,
+               r.inspection_time, r.inspection_result,
+               r.inspection_employee_id, r.inputinspection_employee_id,
+               r.inspection_state item_state, r.inspection_state,
+               e.realname inspection_employee_name
+        FROM inspection_request r
+        JOIN medical_technology m ON r.medical_technology_id = m.id
+        LEFT JOIN employee e ON r.inspection_employee_id = e.id
+        WHERE r.register_id = #{register_id,jdbcType=VARCHAR}
+        <if test="inspection_state != null and inspection_state != ''">
+            AND r.inspection_state = #{inspection_state,jdbcType=VARCHAR}
+        </if>
+        <if test="state != null and state != ''">
+            AND r.inspection_state = #{state,jdbcType=VARCHAR}
+        </if>
+        ORDER BY r.id
+    </select>
+
+    <select id="getInspectionPatientTableByRegist" parameterType="java.lang.String" resultType="java.util.Map">
+        SELECT r.id rid, r.register_id register_id,
+               r.inspection_info inspection_info, r.inspection_position inspection_position,
+               r.creation_time creation_time, r.inspection_employee_id inspection_id,
+               r.inspection_time inspection_time, r.inspection_result inspection_result,
+               r.inspection_state inspection_state, r.inspection_remark inspection_remark,
+               m.id mid, m.tech_code item_code, m.tech_name item_name,
+               m.tech_price item_price, m.tech_format item_format,
+               e.realname inspection_employee_name
+        FROM inspection_request r
+        JOIN medical_technology m ON r.medical_technology_id = m.id
+        LEFT JOIN employee e ON r.inspection_employee_id = e.id
+        WHERE r.register_id = #{registid,jdbcType=VARCHAR}
+        ORDER BY r.id
+    </select>
+
+    <update id="updateStateById">
+        UPDATE inspection_request
+        SET inspection_state = #{state,jdbcType=VARCHAR}
+        WHERE id = #{id,jdbcType=INTEGER}
+    </update>
+
+    <select id="getWaitInspection" resultType="java.util.Map">
+        SELECT r.*, d.dept_name, e.realname employee_name
+        FROM register r
+        LEFT JOIN department d ON r.deptment_id = d.id
+        LEFT JOIN employee e ON r.employee_id = e.id
+        WHERE date(r.visit_date) = date(now())
+          AND EXISTS (
+              SELECT 1 FROM inspection_request i
+              WHERE i.register_id = r.id AND i.inspection_state = '已缴费'
+          )
+        <if test="case_number != null and case_number != ''">
+            AND r.case_number = #{case_number,jdbcType=VARCHAR}
+        </if>
+        <if test="real_name != null and real_name != ''">
+            AND r.real_name LIKE concat('%', #{real_name,jdbcType=VARCHAR}, '%')
+        </if>
+        ORDER BY r.visit_date DESC, r.id DESC
+        LIMIT ${(nowPageNumber-1) * pageSize}, #{pageSize}
+    </select>
+
+    <select id="getWaitInspectionCount" resultType="java.lang.Integer">
+        SELECT count(*)
+        FROM register r
+        WHERE date(r.visit_date) = date(now())
+          AND EXISTS (
+              SELECT 1 FROM inspection_request i
+              WHERE i.register_id = r.id AND i.inspection_state = '已缴费'
+          )
+        <if test="case_number != null and case_number != ''">
+            AND r.case_number = #{case_number,jdbcType=VARCHAR}
+        </if>
+        <if test="real_name != null and real_name != ''">
+            AND r.real_name LIKE concat('%', #{real_name,jdbcType=VARCHAR}, '%')
+        </if>
+    </select>
+
+    <select id="getFinishInspection" resultType="java.util.Map">
+        SELECT r.*, d.dept_name, e.realname employee_name
+        FROM register r
+        LEFT JOIN department d ON r.deptment_id = d.id
+        LEFT JOIN employee e ON r.employee_id = e.id
+        WHERE EXISTS (
+            SELECT 1 FROM inspection_request i
+            WHERE i.register_id = r.id AND i.inspection_state = '执行完成'
+        )
+        <if test="case_number != null and case_number != ''">
+            AND r.case_number = #{case_number,jdbcType=VARCHAR}
+        </if>
+        <if test="real_name != null and real_name != ''">
+            AND r.real_name LIKE concat('%', #{real_name,jdbcType=VARCHAR}, '%')
+        </if>
+        ORDER BY r.visit_date DESC, r.id DESC
+        LIMIT ${(nowPageNumber-1) * pageSize}, #{pageSize}
+    </select>
+
+    <select id="getFinishInspectionCountNumber" resultType="java.lang.Integer">
+        SELECT count(*)
+        FROM register r
+        WHERE EXISTS (
+            SELECT 1 FROM inspection_request i
+            WHERE i.register_id = r.id AND i.inspection_state = '执行完成'
+        )
+        <if test="case_number != null and case_number != ''">
+            AND r.case_number = #{case_number,jdbcType=VARCHAR}
+        </if>
+        <if test="real_name != null and real_name != ''">
+            AND r.real_name LIKE concat('%', #{real_name,jdbcType=VARCHAR}, '%')
+        </if>
+    </select>
+
+    <select id="getFinishInspectionByRegistid" parameterType="java.lang.String" resultType="java.util.Map">
+        SELECT r.*, m.tech_code item_code, m.tech_name item_name,
+               m.tech_price item_price, m.price_type item_type
+        FROM inspection_request r
+        JOIN medical_technology m ON r.medical_technology_id = m.id
+        WHERE r.inspection_state = '执行完成'
+          AND r.register_id = #{id,jdbcType=VARCHAR}
+        ORDER BY r.id
+    </select>
+
+    <select id="getFinishInspectionCount" resultType="java.lang.Integer">
+        SELECT count(distinct register_id)
+        FROM inspection_request
+        WHERE inspection_state = '执行完成'
+    </select>
+
+    <update id="updataInspectionPatient" parameterType="java.util.Map">
+        UPDATE inspection_request
+        SET inspection_employee_id = #{inspection_employee_id,jdbcType=INTEGER},
+            inspection_time = now(),
+            inspection_state = '执行完成'
+        WHERE id = #{id,jdbcType=INTEGER}
+    </update>
+
+    <update id="updateInspectionInput" parameterType="java.util.Map">
+        UPDATE inspection_request
+        SET inputinspection_employee_id = #{employee_id,jdbcType=INTEGER},
+            inspection_state = '已出结果',
+            inspection_result = #{inspection_result,jdbcType=VARCHAR}
+        WHERE id = #{id,jdbcType=INTEGER}
+    </update>
+
+    <select id="getInspectionResultsByRegisterId" resultType="java.util.Map">
+        SELECT r.id, r.register_id, r.inspection_info, r.inspection_position,
+               r.creation_time, r.inspection_time, r.inspection_result, r.inspection_state,
+               r.inspection_remark, r.inspection_employee_id, r.inputinspection_employee_id,
+               m.tech_code item_code, m.tech_name item_name,
+               m.tech_format item_format, m.tech_price item_price,
+               '检验' AS item_type, e.realname inspection_employee_name
+        FROM inspection_request r
+        JOIN medical_technology m ON r.medical_technology_id = m.id
+        LEFT JOIN employee e ON r.inspection_employee_id = e.id
+        WHERE r.register_id = #{register_id,jdbcType=INTEGER}
+          AND r.inspection_state IN ('执行完成', '已出结果')
+        ORDER BY r.id
+    </select>
+
+    <sql id="inspectionManageWhere">
+        WHERE 1 = 1
+        <if test="case_number != null and case_number != ''">
+            AND reg.case_number = #{case_number,jdbcType=VARCHAR}
+        </if>
+        <if test="real_name != null and real_name != ''">
+            AND reg.real_name LIKE concat('%', #{real_name,jdbcType=VARCHAR}, '%')
+        </if>
+        <if test="inspection_state != null and inspection_state != ''">
+            AND r.inspection_state = #{inspection_state,jdbcType=VARCHAR}
+        </if>
+    </sql>
+
+    <select id="getInspectionManageList" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT r.id, r.register_id, reg.case_number, reg.real_name, reg.gender, reg.age,
+               m.tech_code item_code, m.tech_name item_name,
+               m.tech_format item_format, m.tech_price item_price,
+               r.inspection_info, r.inspection_position, r.inspection_remark,
+               r.creation_time, r.inspection_time, r.inspection_result, r.inspection_state,
+               e.realname inspection_employee_name
+        FROM inspection_request r
+        JOIN register reg ON r.register_id = reg.id
+        JOIN medical_technology m ON r.medical_technology_id = m.id
+        LEFT JOIN employee e ON r.inspection_employee_id = e.id
+        <include refid="inspectionManageWhere"/>
+        ORDER BY r.creation_time DESC, r.id DESC
+        LIMIT ${(nowPageNumber-1) * pageSize}, #{pageSize}
+    </select>
+
+    <select id="getInspectionManageCount" parameterType="java.util.Map" resultType="java.lang.Integer">
+        SELECT count(*)
+        FROM inspection_request r
+        JOIN register reg ON r.register_id = reg.id
+        JOIN medical_technology m ON r.medical_technology_id = m.id
+        <include refid="inspectionManageWhere"/>
+    </select>
+</mapper>
