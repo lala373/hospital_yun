@@ -89,32 +89,34 @@
     </update>
 
 
-    <!-- 取得等待检查信息（分页、查询） -->
+    <!-- 同一挂号有多张已缴费检查单时只显示一次。列表和总数共用筛选条件。 -->
+    <sql id="waitCheckFrom">
+        FROM register r
+        WHERE r.visit_date >= CURDATE()
+          AND r.visit_date &lt; CURDATE() + INTERVAL 1 DAY
+          AND EXISTS (
+              SELECT 1 FROM check_request c
+              WHERE c.register_id = r.id AND c.check_state = '已缴费'
+          )
+        <if test="case_number != null and case_number != ''">
+            AND r.case_number = #{case_number}
+        </if>
+        <if test="real_name != null and real_name != ''">
+            AND r.real_name = #{real_name}
+        </if>
+    </sql>
+
     <select id="getWaitCheck" resultType="java.util.Map">
-        SELECT r.*
-        FROM register r , (select register_id,check_state from check_request group by register_id,check_state having check_state ="已缴费") c
-        WHERE r.id = c.register_id
-        AND date(visit_date) = date(now())
-        <if test="case_number!=null and case_number!=''">
-            AND r.case_number = #{case_number}
-        </if>
-        <if test="real_name!=null and real_name!=''">
-            AND r.real_name = #{real_name}
-        </if>
-        ORDER BY r.visit_date DESC
-        LIMIT ${(nowPageNumber-1) * pageSize} ,#{pageSize}
+        <bind name="offset" value="(nowPageNumber - 1) * pageSize"/>
+        SELECT r.id, r.case_number, r.real_name, r.visit_date
+        <include refid="waitCheckFrom"/>
+        ORDER BY r.visit_date DESC, r.id DESC
+        LIMIT #{offset}, #{pageSize}
     </select>
-    <!-- 取得等待检查信息数量（查询） -->
-    <select id="getWaitCheckCount" parameterType="java.lang.Integer" resultType="java.lang.Integer">
-        SELECT count(id)
-        FROM register r , (select register_id,check_state from check_request group by register_id,check_state having check_state="已缴费") c
-        WHERE r.id = c.register_id
-        <if test="case_number!=null and case_number!=''">
-            AND r.case_number = #{case_number}
-        </if>
-        <if test="real_name!=null and real_name!=''">
-            AND r.real_name = #{real_name}
-        </if>
+
+    <select id="getWaitCheckCount" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        <include refid="waitCheckFrom"/>
     </select>
 
     <!-- 取得完成检查信息（分页、查询） -->
@@ -152,11 +154,15 @@
           AND r.register_id=#{id}
     </select>
 
-    <select id="getFinishCheckCount" parameterType="java.lang.Integer" resultType="java.lang.Integer">
-        SELECT count(id)
-        FROM register r , (select register_id,check_state from check_request group by register_id,check_state having check_state ="执行完成") c
-        WHERE r.id = c.register_id
-          AND date(r.visit_date) = date(now())
+    <select id="getFinishCheckCount" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM register r
+        WHERE r.visit_date >= CURDATE()
+          AND r.visit_date &lt; CURDATE() + INTERVAL 1 DAY
+          AND EXISTS (
+              SELECT 1 FROM check_request c
+              WHERE c.register_id = r.id AND c.check_state = '执行完成'
+          )
     </select>
 
     <update id="updataCheckPatient" parameterType="java.lang.String">

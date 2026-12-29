@@ -23,7 +23,7 @@
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <configuration>
                     <!-- 该项目的启动入口 -->
-                    <mainClass>com.neuedu.OutPatientApplication</mainClass>
+                    <mainClass>com.neuedu.hisoutpatient.HisOutpatientApplication</mainClass>
                     <!--<layout></layout>-->
                 </configuration>
                 <executions>
