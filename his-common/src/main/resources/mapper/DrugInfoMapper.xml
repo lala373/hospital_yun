@@ -21,7 +21,7 @@
                 OR mnemonic_code LIKE concat('%', #{keyword,jdbcType=VARCHAR}, '%')
             )
         </if>
-        ORDER BY id
+        ORDER BY id DESC
         LIMIT ${(nowPageNumber-1) * pageSize}, #{pageSize}
     </select>
 

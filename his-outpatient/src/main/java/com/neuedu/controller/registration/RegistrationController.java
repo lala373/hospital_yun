@@ -46,6 +46,11 @@ public class RegistrationController {
         return registrationService.getRegistDoctorList(map);
     }
 
+    @RequestMapping("getOnDutyDoctors")
+    public Map<String, Object> getOnDutyDoctors(@RequestParam Map<String, Object> map) {
+        return registrationService.getOnDutyDoctors(map);
+    }
+
     @RequestMapping("addRegister")
     public String addRegister(@RequestParam Map<String, Object> map) {
         return registrationService.addRegister(map);

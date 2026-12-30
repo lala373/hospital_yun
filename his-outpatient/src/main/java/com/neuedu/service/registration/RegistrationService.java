@@ -16,6 +16,9 @@ public interface RegistrationService {
 
     List<Map<String, Object>> getRegistDoctorList(Map<String, Object> map);
 
+    /** 查询当前时段（可按 noon 指定上午/下午）坐诊的门诊医生 */
+    Map<String, Object> getOnDutyDoctors(Map<String, Object> map);
+
     String addRegister(Map<String, Object> map);
 
     String getAlreadyRegisterCount(String visitDate, String noon, String employeeId);

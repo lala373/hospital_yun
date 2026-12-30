@@ -81,6 +81,59 @@ public class RegistrationServiceImpl implements RegistrationService {
     }
 
     @Override
+    public Map<String, Object> getOnDutyDoctors(Map<String, Object> map) {
+        Calendar calendar = Calendar.getInstance();
+        int dayOfWeek = calendar.get(Calendar.DAY_OF_WEEK) - 1; // 0=星期日
+        String[] weekdays = {"星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"};
+        String currentNoon = calendar.get(Calendar.HOUR_OF_DAY) < 12 ? "上午" : "下午";
+        String requestedNoon = map == null ? null : str(map.get("noon"));
+        String noon = ("上午".equals(requestedNoon) || "下午".equals(requestedNoon)) ? requestedNoon : currentNoon;
+
+        List<Map<String, Object>> allDoctors = employeeMapper.getOutpatientDoctorList();
+        List<Map<String, Object>> onDutyDoctors = new ArrayList<>();
+        int morningCount = 0;
+        int afternoonCount = 0;
+        int morningIndex = dayOfWeek * 2;
+        int afternoonIndex = morningIndex + 1;
+        for (Map<String, Object> doctor : allDoctors) {
+            String weekRule = str(doctor.get("week_rule"));
+            boolean morning = weekRule != null && weekRule.length() > morningIndex
+                    && weekRule.charAt(morningIndex) == '1';
+            boolean afternoon = weekRule != null && weekRule.length() > afternoonIndex
+                    && weekRule.charAt(afternoonIndex) == '1';
+            if (morning) {
+                morningCount++;
+            }
+            if (afternoon) {
+                afternoonCount++;
+            }
+            boolean onDuty = "上午".equals(noon) ? morning : afternoon;
+            if (onDuty) {
+                Map<String, Object> item = new HashMap<>(doctor);
+                item.put("duty_slot", noon);
+                if (item.get("rule_name") == null || item.get("rule_name").toString().trim().length() == 0) {
+                    item.put("rule_name", "未配置排班");
+                }
+                onDutyDoctors.add(item);
+            }
+        }
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("date", new SimpleDateFormat("yyyy-MM-dd").format(calendar.getTime()));
+        result.put("weekday", weekdays[dayOfWeek]);
+        result.put("dayOfWeek", dayOfWeek);
+        result.put("currentNoon", currentNoon);
+        result.put("noon", noon);
+        result.put("filter", requestedNoon == null ? "current" : requestedNoon);
+        result.put("morningCount", morningCount);
+        result.put("afternoonCount", afternoonCount);
+        result.put("total", onDutyDoctors.size());
+        result.put("doctors", onDutyDoctors);
+        result.put("updatedAt", new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(calendar.getTime()));
+        return result;
+    }
+
+    @Override
     public String addRegister(Map<String, Object> map) {
         String realName = str(map.get("real_name"));
         String deptmentId = str(map.get("deptment_id"));

@@ -13,7 +13,7 @@
         <if test="tech_name != null and tech_name != ''">
             AND tech_name LIKE concat('%', #{tech_name,jdbcType=VARCHAR}, '%')
         </if>
-        ORDER BY id
+        ORDER BY id DESC
         LIMIT 20
     </select>
 </mapper>

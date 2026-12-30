@@ -32,4 +32,19 @@
           AND (delmark = 1 OR delmark IS NULL)
         ORDER BY id
     </select>
+
+    <select id="getOutpatientDoctorList" resultType="java.util.Map">
+        SELECT e.id, e.realname, e.deptment_id, e.regist_level_id, e.scheduling_id,
+               d.dept_name, d.dept_type,
+               l.regist_name, l.regist_fee,
+               s.rule_name, s.week_rule
+        FROM employee e
+        JOIN department d ON e.deptment_id = d.id
+        LEFT JOIN regist_level l ON e.regist_level_id = l.id
+        LEFT JOIN scheduling s ON e.scheduling_id = s.id
+        WHERE d.dept_type = '门诊'
+          AND (e.delmark = 1 OR e.delmark IS NULL)
+          AND (d.delmark = 1 OR d.delmark IS NULL)
+        ORDER BY d.id, e.id
+    </select>
 </mapper>

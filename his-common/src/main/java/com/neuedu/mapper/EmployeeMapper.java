@@ -20,4 +20,7 @@ public interface EmployeeMapper {
 
     /** 按科室查询员工（医技执行医生下拉框） */
     List<Map<String, Object>> getEmployeeByDeptid(@Param("deptment_id") String deptmentId);
+
+    /** 查询全部门诊医生的科室、号别与排班规则（超级管理员坐诊看板） */
+    List<Map<String, Object>> getOutpatientDoctorList();
 }
