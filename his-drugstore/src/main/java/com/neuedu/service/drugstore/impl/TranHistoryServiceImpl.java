@@ -19,6 +19,10 @@ public class TranHistoryServiceImpl implements TranHistoryService {
     @Override
     public RestBean getTranHistory(Map<String, Object> map) {
         PageUtil.objectToInt(map);
+        if ("未发药".equals(map.get("drug_state"))) {
+            map.remove("drug_state");
+            map.put("un_dispensed", Boolean.TRUE);
+        }
         RestBean rest = new RestBean();
         rest.setList(prescriptionMapper.searchTransactionHistory(map));
         rest.setTotalCount(prescriptionMapper.searchTransactionHistoryCount(map));

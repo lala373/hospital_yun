@@ -93,6 +93,9 @@
         <if test="real_name != null and real_name != ''">
             AND r.real_name LIKE concat('%', #{real_name,jdbcType=VARCHAR}, '%')
         </if>
+        <if test="un_dispensed != null and un_dispensed == true">
+            AND p.drug_state != '已发药'
+        </if>
         <if test="drug_state != null and drug_state != ''">
             AND p.drug_state = #{drug_state,jdbcType=VARCHAR}
         </if>
