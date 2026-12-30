@@ -12,6 +12,9 @@ public interface ExpenseService {
 
     Map<String, Object> searchAllPricePatient(Map<String, Object> map);
 
+    /** 收费窗口待缴费患者队列（有新开立单据的患者） */
+    List<Map<String, Object>> getPendingChargePatients();
+
     RestBean expenseCharge(List<Map<String, Object>> items);
 
     RestBean expenseRefund(List<Map<String, Object>> items);

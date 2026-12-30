@@ -135,6 +135,9 @@
         LEFT JOIN regist_level l ON r.regist_level_id = l.id
         LEFT JOIN settle_category s ON r.settle_category_id = s.id
         WHERE 1 = 1
+        <if test="register_id != null and register_id != ''">
+            AND r.id = #{register_id,jdbcType=INTEGER}
+        </if>
         <if test="case_number != null and case_number != ''">
             AND r.case_number = #{case_number,jdbcType=VARCHAR}
         </if>
@@ -142,6 +145,42 @@
             AND r.real_name LIKE concat('%', #{real_name,jdbcType=VARCHAR}, '%')
         </if>
         ORDER BY r.visit_date DESC, r.id DESC
+    </select>
+
+    <select id="getPendingChargePatients" resultType="java.util.Map">
+        SELECT r.id register_id, r.case_number, r.real_name, r.gender, r.age, r.age_type,
+               r.visit_date, r.noon, r.visit_state,
+               d.dept_name, e.realname employee_name,
+               COUNT(*) item_count,
+               SUM(t.amount) total_amount,
+               MAX(t.creation_time) last_create_time
+        FROM (
+            SELECT cr.register_id, m.tech_price amount, cr.creation_time creation_time
+            FROM check_request cr
+            JOIN medical_technology m ON cr.medical_technology_id = m.id
+            WHERE cr.check_state = '已开立'
+            UNION ALL
+            SELECT ir.register_id, m.tech_price amount, ir.creation_time creation_time
+            FROM inspection_request ir
+            JOIN medical_technology m ON ir.medical_technology_id = m.id
+            WHERE ir.inspection_state = '已开立'
+            UNION ALL
+            SELECT dr.register_id, m.tech_price amount, dr.creation_time creation_time
+            FROM disposal_request dr
+            JOIN medical_technology m ON dr.medical_technology_id = m.id
+            WHERE dr.disposal_state = '已开立'
+            UNION ALL
+            SELECT p.register_id, dg.drug_price * p.drug_number amount, p.creation_time creation_time
+            FROM prescription p
+            JOIN drug_info dg ON p.drug_id = dg.id
+            WHERE p.drug_state = '已开立'
+        ) t
+        JOIN register r ON r.id = t.register_id
+        LEFT JOIN department d ON r.deptment_id = d.id
+        LEFT JOIN employee e ON r.employee_id = e.id
+        GROUP BY r.id, r.case_number, r.real_name, r.gender, r.age, r.age_type,
+                 r.visit_date, r.noon, r.visit_state, d.dept_name, e.realname
+        ORDER BY last_create_time DESC, r.id DESC
     </select>
 
     <select id="getRegisterById" resultType="java.util.Map">

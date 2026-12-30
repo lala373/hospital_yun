@@ -37,6 +37,11 @@ public class ExpenseController {
         return expenseService.searchAllPricePatient(map);
     }
 
+    @RequestMapping("getPendingChargePatients")
+    public List<Map<String, Object>> getPendingChargePatients() {
+        return expenseService.getPendingChargePatients();
+    }
+
     @RequestMapping("expenseCharge")
     public RestBean expenseCharge(@RequestBody List<Map<String, Object>> items) {
         try {

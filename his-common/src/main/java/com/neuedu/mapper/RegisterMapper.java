@@ -72,4 +72,7 @@ public interface RegisterMapper {
             @Param("case_number") String case_number,
             @Param("real_name") String real_name,
             @Param("visit_state") Integer visit_state);
+
+    /** 汇总存在“已开立”未缴费项目的患者（收费窗口待缴费队列） */
+    List<Map<String, Object>> getPendingChargePatients();
 }

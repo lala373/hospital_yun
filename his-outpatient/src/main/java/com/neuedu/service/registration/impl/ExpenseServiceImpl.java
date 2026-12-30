@@ -45,9 +45,26 @@ public class ExpenseServiceImpl implements ExpenseService {
         return buildPatientRequests(map, null);
     }
 
+    @Override
+    public List<Map<String, Object>> getPendingChargePatients() {
+        return registerMapper.getPendingChargePatients();
+    }
+
     private Map<String, Object> buildPatientRequests(Map<String, Object> query, String state) {
         Map<String, Object> result = new HashMap<>();
-        List<Map<String, Object>> registers = registerMapper.getRegisterByProperty(query);
+        Map<String, Object> queryMap = new HashMap<>();
+        if (query != null) {
+            queryMap.putAll(query);
+            Object registerIdValue = query.get("register_id");
+            if (registerIdValue != null && registerIdValue.toString().trim().length() > 0) {
+                try {
+                    queryMap.put("register_id", Integer.valueOf(registerIdValue.toString().trim()));
+                } catch (NumberFormatException e) {
+                    queryMap.remove("register_id");
+                }
+            }
+        }
+        List<Map<String, Object>> registers = registerMapper.getRegisterByProperty(queryMap);
         if (registers == null || registers.isEmpty()) {
             result.put("registMap", new HashMap<String, Object>());
             result.put("requestList", new ArrayList<Map<String, Object>>());
